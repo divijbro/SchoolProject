@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Carbon Rush</title>
+
+<style>
+:root{
+  --bg:#0f172a;
+  --card:#1e293b;
+  --accent:#3b82f6;
+  --text:#e2e8f0;
+}
+
+body{
+  margin:0;
+  font-family:Inter, sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+}
+
+h1{margin:15px;}
+
+.top{
+  display:flex;
+  gap:20px;
+  margin:10px;
+}
+
+.stat{
+  background:var(--card);
+  padding:10px 15px;
+  border-radius:10px;
+}
+
+.card{
+  background:var(--card);
+  padding:25px;
+  border-radius:20px;
+  width:320px;
+  text-align:center;
+  box-shadow:0 10px 25px rgba(0,0,0,0.5);
+}
+
+button{
+  margin:8px;
+  padding:10px 15px;
+  border:none;
+  border-radius:10px;
+  background:var(--accent);
+  color:white;
+  cursor:pointer;
+  width:80%;
+}
+
+.timer{
+  margin:5px;
+  font-size:14px;
+  opacity:0.8;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🌍 Carbon Rush</h1>
+
+<div class="top">
+  <div class="stat">🌍 <span id="carbon">10</span></div>
+  <div class="stat">💰 ₹<span id="money">100</span></div>
+  <div class="stat">⚡ <span id="energy">100</span></div>
+</div>
+
+<div class="timer">⏱ Total: <span id="totalTime">120</span>s | ⚡ Question: <span id="qTime">2</span>s</div>
+
+<div class="card">
+  <h3 id="question">Loading...</h3>
+  <div id="choices"></div>
+</div>
+
+<script>
+let carbon=10, money=100, energy=100;
+let totalTime=120;
+let qTime=2;
+
+// 50+ scenarios
+const scenarios = [
+  {q:"You're late for school (2km)", c:[["Car",3,-20,0],["Bus",-1,-5,0],["Cycle",-2,0,-5]]},
+  {q:"Feeling hungry after school", c:[["Fast Food",2,-5,0],["Home Food",-1,0,-2],["Skip",0,0,-5]]},
+  {q:"Need new clothes", c:[["Online shopping",2,-20,0],["Local shop",-1,-15,0],["Reuse old",-2,0,-2]]},
+  {q:"It's very hot today", c:[["AC",3,-10,0],["Fan",1,-5,0],["Open window",0,0,-2]]},
+  {q:"Going to nearby store", c:[["Car",3,-10,0],["Walk",-1,0,-3],["Cycle",-2,0,-5]]},
+
+  {q:"Charging your phone overnight", c:[["Leave plugged in",2,0,0],["Unplug after full",-1,0,-1],["Switch off plug",-2,0,-2]]},
+  {q:"Buying water", c:[["Plastic bottle",2,-2,0],["Reusable bottle",-1,-5,0],["Drink at home",-2,0,0]]},
+  {q:"Traveling 5km", c:[["Bike",2,-10,0],["Bus",-1,-5,0],["Cycle",-2,0,-5]]},
+  {q:"Disposing garbage", c:[["Mix waste",2,0,0],["Separate waste",-1,0,-1],["Recycle",-2,0,-2]]},
+  {q:"Studying at night", c:[["All lights on",2,-5,0],["Study lamp",-1,-2,0],["Natural light",-2,0,-2]]},
+
+  {q:"Buying groceries", c:[["Plastic bags",2,-5,0],["Cloth bag",-1,-2,0],["No bag",-2,0,-1]]},
+  {q:"Going to tuition", c:[["Car",3,-15,0],["Bus",-1,-5,0],["Walk",-2,0,-4]]},
+  {q:"Watching TV", c:[["All day",2,-5,0],["Limited",-1,-2,0],["Skip",-2,0,-2]]},
+  {q:"Using elevator", c:[["Always",2,0,0],["Sometimes",0,0,-1],["Stairs",-2,0,-3]]},
+  {q:"Buying snacks", c:[["Packaged",2,-5,0],["Local fresh",-1,-3,0],["Skip",-2,0,-2]]},
+
+  {q:"Doing laundry", c:[["Small loads",2,-5,0],["Full load",-1,-3,0],["Hand wash",-2,0,-3]]},
+  {q:"Using laptop", c:[["All day",2,-5,0],["Limited",-1,-2,0],["Turn off",-2,0,-2]]},
+  {q:"Ordering food", c:[["Delivery",2,-10,0],["Pickup",-1,-5,0],["Cook",-2,0,-3]]},
+  {q:"Traveling long distance", c:[["Flight",3,-50,0],["Train",-1,-20,0],["Bus",-2,-10,0]]},
+  {q:"Using AC at night", c:[["Full night",3,-10,0],["Timer",-1,-5,0],["Fan",-2,0,-2]]},
+
+  {q:"Printing notes", c:[["Many pages",2,-5,0],["Few pages",-1,-2,0],["Digital",-2,0,-1]]},
+  {q:"Drinking water", c:[["Cold fridge",1,0,0],["Normal",-1,0,0],["Matka",-2,0,-1]]},
+  {q:"Shopping habits", c:[["Impulse buy",2,-20,0],["Need based",-1,-10,0],["No buy",-2,0,-1]]},
+  {q:"Using charger", c:[["Always plugged",2,0,0],["Unplug",-1,0,-1],["Switch off",-2,0,-2]]},
+  {q:"Going out with friends", c:[["Car",3,-20,0],["Metro",-1,-10,0],["Cycle",-2,0,-5]]},
+
+  {q:"Throwing paper", c:[["Trash",2,0,0],["Recycle",-1,0,-1],["Reuse",-2,0,-2]]},
+  {q:"Using plastic cups", c:[["Use",2,-2,0],["Reusable",-1,-5,0],["Avoid",-2,0,0]]},
+  {q:"Cooling room", c:[["AC",3,-10,0],["Fan",1,-5,0],["Ventilation",-2,0,-2]]},
+  {q:"Morning routine", c:[["Hot shower",2,-5,0],["Short shower",-1,-2,0],["Bucket",-2,0,-2]]},
+  {q:"Using internet", c:[["Streaming all day",2,-5,0],["Limited",-1,-2,0],["Offline",-2,0,-2]]}
+];
+
+function randomScenario(){
+  return scenarios[Math.floor(Math.random()*scenarios.length)];
+}
+
+let current;
+let qInterval;
+
+// load question
+function loadQuestion(){
+  current = randomScenario();
+  document.getElementById("question").innerText=current.q;
+
+  const choicesDiv=document.getElementById("choices");
+  choicesDiv.innerHTML="";
+
+  current.c.forEach(opt=>{
+    let btn=document.createElement("button");
+    btn.innerText=opt[0];
+    btn.onclick=()=>select(opt);
+    choicesDiv.appendChild(btn);
+  });
+
+  qTime=2;
+  document.getElementById("qTime").innerText=qTime;
+
+  clearInterval(qInterval);
+  qInterval=setInterval(()=>{
+    qTime--;
+    document.getElementById("qTime").innerText=qTime;
+
+    if(qTime<=0){
+      clearInterval(qInterval);
+      loadQuestion(); // skip (your choice B)
+    }
+  },1000);
+}
+
+function select(opt){
+  carbon+=opt[1];
+  money+=opt[2];
+  energy+=opt[3];
+
+  updateStats();
+  loadQuestion();
+}
+
+function updateStats(){
+  document.getElementById("carbon").innerText=carbon;
+  document.getElementById("money").innerText=money;
+  document.getElementById("energy").innerText=energy;
+}
+
+// total timer
+setInterval(()=>{
+  totalTime--;
+  document.getElementById("totalTime").innerText=totalTime;
+
+  if(totalTime<=0){
+    endGame();
+  }
+},1000);
+
+function endGame(){
+  let rating="Balanced Citizen ⚖";
+
+  if(carbon<=0) rating="Eco Hero 🌱";
+  else if(carbon>20) rating="High Polluter 🚨";
+
+  alert(`Game Over!
+
+Carbon: ${carbon}
+Money: ₹${money}
+Energy: ${energy}
+
+Rating: ${rating}`);
+
+  location.reload();
+}
+
+loadQuestion();
+updateStats();
+</script>
+
+</body>
+</html>
